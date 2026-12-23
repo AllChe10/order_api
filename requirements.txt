@@ -1,0 +1,6 @@
+fastapi
+psycopg[binary,pool]
+uvicorn[standard]
+pytest
+httpx
+python-dotenv
