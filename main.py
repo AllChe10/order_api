@@ -5,6 +5,7 @@ from psycopg_pool import AsyncConnectionPool
 import os
 from typing import Annotated
 from psycopg import AsyncConnection
+from model import Order
 
 
 @asynccontextmanager
@@ -42,8 +43,22 @@ async def service_info():
 @app.get("/orders/{order_id}")
 async def order_info(order_id: int, conn: ConnDep):
     async with conn.cursor() as cur:
-        await cur.execute("SELECT id, title, price, status, created_at FROM orders WHERE id = %s", (order_id,),)
+        await cur.execute(
+            "SELECT id, title, price, status, created_at FROM orders WHERE id = %s",
+            (order_id,),
+        )
         res = await cur.fetchone()
         if res is None:
             raise HTTPException(status_code=404, detail="Order not found")
         return res
+
+
+@app.post("/orders", status_code=201)
+async def create_order(order: Order, conn: ConnDep):
+    cur = await conn.execute(
+        "INSERT INTO orders (title, price) VALUES (%s, %s)"
+        "RETURNING id, title, price, status, created_at",
+        (order.title, order.price),
+    )
+    row = await cur.fetchone()
+    return row
